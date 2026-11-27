@@ -1,0 +1,11 @@
+# Vercel faqat Mini App'ni (frontend/) quradi: backend va maxfiy fayllar yuklanmaydi
+backend
+render.yaml
+*.zip
+.claude
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules
+**/.next
+**/*.tsbuildinfo

@@ -71,12 +71,18 @@ Eski narx faqat mahsulot haqiqatan avval shu narxda sotilgan bo'lsa kiritiladi �
 
 ### Serverga joylash
 
-Backend doimiy ishlaydigan serverda turishi kerak (VPS, Railway, Render'ning pullik tarifi va h.k.):
+**Render (tavsiya etiladi):** repo ildizidagi `render.yaml` (Blueprint) backend servisini tasvirlaydi.
+Render → *New* → *Blueprint* → shu repo → `BOT_TOKEN`, `DATABASE_URL`, `ADMIN_CHAT_ID` qiymatlarini kiriting → *Apply*.
+Render bergan `RENDER_EXTERNAL_URL` orqali bot o'zi webhook'ga ulanadi va menyu tugmasini `WEBAPP_URL` ga sozlaydi.
+Har `main` ga push qilinganda Render avtomatik qayta joylaydi.
 
-- **Polling** (standart): hech narsa sozlash shart emas, server shunchaki `npm start` bilan ishlaydi.
+Boshqa server (VPS va h.k.):
+
+- **Polling** (standart): `npm start` — bot o'zi polling rejimida ishlaydi.
 - **Webhook**: `WEBHOOK_DOMAIN=https://api.sizning-domen.uz` qo'ying — bot o'zi webhook o'rnatadi.
+- Webhook'ni qo'lda boshqarish: `npm run webhook:set -- https://backend-manzil` / `npm run webhook:delete`.
 
-Backend HTTPS manzilga ega bo'lishi kerak (frontend unga murojaat qiladi).
+Bot webhook rejimida ishlayotganda lokal `npm start` polling'ni ishga tushirmaydi (production'ni buzmaslik uchun).
 
 ## 2. Frontend
 
@@ -93,9 +99,11 @@ npm run build      # production build
 NEXT_PUBLIC_API_URL=https://api.sizning-domen.uz
 ```
 
-**Vercel**'ga joylash: repozitoriyani ulang, *Root Directory* = `frontend`,
-*Environment Variables* ga `NEXT_PUBLIC_API_URL` qo'shing. Olingan manzilni backend `.env` dagi `WEBAPP_URL` ga yozing
-va backendni qayta ishga tushiring — bot menyusi avtomatik ulanadi.
+**Vercel**'ga joylash (hozirgi sozlama: https://iphonechi-aka.vercel.app): loyiha *Root Directory* = `frontend`,
+*Environment Variables*: `NEXT_PUBLIC_API_URL=/` va `API_PROXY_TARGET=<Render backend manzili>` —
+Mini App `/api/*` so'rovlarini backendga o'zi uzatadi. Repo ildizidan `npx vercel deploy --prod` (`.vercelignore`
+backend va maxfiy fayllarni yuklamaydi). Mini App manzilini backenddagi `WEBAPP_URL` ga yozing — bot menyusi
+avtomatik ulanadi.
 
 Qo'lda ulash kerak bo'lsa: @BotFather → `/mybots` → bot → *Bot Settings* → *Menu Button* → URL.
 

@@ -17,6 +17,7 @@ logs/
 # Arxivlar va lokal vosita sozlamalari
 *.zip
 .claude/
+.vercel/
 
 # OS fayllari
 .DS_Store

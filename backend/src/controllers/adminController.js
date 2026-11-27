@@ -4,6 +4,7 @@ const logger = require('../utils/logger');
 const Product = require('../models/Product');
 const Story = require('../models/Story');
 const Order = require('../models/Order');
+const BotSession = require('../models/BotSession');
 const kb = require('../utils/keyboards');
 const { escapeHtml, formatPrice, parseAmount, cleanText } = require('../utils/format');
 const { saveTelegramPhoto, telegramPhotoInput } = require('../utils/media');
@@ -12,28 +13,11 @@ const { isAdmin } = require('../middlewares/auth.middleware');
 const { withRetry } = require('../utils/retry');
 
 const PAGE_SIZE = 8;
-const SESSION_TTL = 30 * 60 * 1000;
 
-// ---------- Admin suhbat holati (bosqichma-bosqich kiritish) ----------
-const sessions = new Map();
-
-function getSession(userId) {
-  const session = sessions.get(userId);
-  if (!session) return null;
-  if (Date.now() - session.updatedAt > SESSION_TTL) {
-    sessions.delete(userId);
-    return null;
-  }
-  return session;
-}
-
-function setSession(userId, session) {
-  sessions.set(userId, { ...session, updatedAt: Date.now() });
-}
-
-function clearSession(userId) {
-  return sessions.delete(userId);
-}
+// ---------- Admin suhbat holati (bosqichma-bosqich kiritish, bazada) ----------
+const getSession = (userId) => BotSession.get(userId);
+const setSession = (userId, session) => BotSession.set(userId, session);
+const clearSession = (userId) => BotSession.clear(userId);
 
 function photoFileId(message) {
   if (message.photo?.length) return message.photo[message.photo.length - 1].file_id;
@@ -62,7 +46,7 @@ async function help(ctx) {
 }
 
 async function cancel(ctx) {
-  const had = ctx.from ? clearSession(ctx.from.id) : false;
+  const had = ctx.from ? await clearSession(ctx.from.id) : false;
   await ctx.reply(had ? '❌ Bekor qilindi.' : "Faol amal yo'q.");
 }
 
@@ -128,7 +112,7 @@ const STEP_PROMPTS = {
 };
 
 async function startAddProduct(ctx) {
-  setSession(ctx.from.id, { type: 'add_product', step: 'photo', data: {} });
+  await setSession(ctx.from.id, { type: 'add_product', step: 'photo', data: {} });
   await ctx.replyWithHTML(`➕ <b>Yangi mahsulot</b>\nBekor qilish: /cancel\n\n${STEP_PROMPTS.photo}`);
 }
 
@@ -136,7 +120,7 @@ async function askStep(ctx, session) {
   if (session.step === 'category') {
     const categories = await Product.categories();
     session.data.categoryOptions = categories;
-    setSession(ctx.from.id, session);
+    await setSession(ctx.from.id, session);
     await ctx.replyWithHTML(STEP_PROMPTS.category, categories.length ? kb.categoryKeyboard(categories) : {});
     return;
   }
@@ -223,7 +207,7 @@ async function handleAddProduct(ctx, session) {
   }
 
   advance(session);
-  setSession(ctx.from.id, session);
+  await setSession(ctx.from.id, session);
   if (session.step === 'confirm') return showAddPreview(ctx, session);
   return askStep(ctx, session);
 }
@@ -231,7 +215,7 @@ async function handleAddProduct(ctx, session) {
 async function onAddAction(ctx) {
   const [, action, arg] = ctx.match;
   await ctx.answerCbQuery().catch(() => {});
-  const session = getSession(ctx.from.id);
+  const session = await getSession(ctx.from.id);
   if (!session || session.type !== 'add_product') {
     return ctx.reply('Bu amal eskirgan. Yangidan boshlash: /add');
   }
@@ -241,7 +225,7 @@ async function onAddAction(ctx) {
     if (session.step !== 'category' || !category) return undefined;
     session.data.category = category;
     advance(session);
-    setSession(ctx.from.id, session);
+    await setSession(ctx.from.id, session);
     await ctx.replyWithHTML(`🗂 Kategoriya: <b>${escapeHtml(category)}</b>`);
     return askStep(ctx, session);
   }
@@ -249,14 +233,14 @@ async function onAddAction(ctx) {
   await ctx.editMessageReplyMarkup(undefined).catch(() => {});
 
   if (action === 'cancel') {
-    clearSession(ctx.from.id);
+    await clearSession(ctx.from.id);
     return ctx.reply('❌ Bekor qilindi.');
   }
 
   if (action === 'save' && session.step === 'confirm') {
     const { categoryOptions, ...data } = session.data;
     const product = await Product.create(data);
-    clearSession(ctx.from.id);
+    await clearSession(ctx.from.id);
     await ctx.replyWithHTML(`✅ Saqlandi: <b>${escapeHtml(product.name)}</b>\nMahsulot Mini App katalogida ko'rinadi.`);
     return sendProductCard(ctx, product);
   }
@@ -311,19 +295,19 @@ async function onProductAction(ctx) {
       return updateProductCard(ctx, product);
     case 'price':
       await ctx.answerCbQuery().catch(() => {});
-      setSession(ctx.from.id, { type: 'edit_price', productId: id });
+      await setSession(ctx.from.id, { type: 'edit_price', productId: id });
       return ctx.replyWithHTML(
         `💰 <b>${escapeHtml(product.name)}</b>\nHozirgi narx: ${formatPrice(product.price)}\n\nYangi narxni yozing (bekor qilish: /cancel):`
       );
     case 'old':
       await ctx.answerCbQuery().catch(() => {});
-      setSession(ctx.from.id, { type: 'edit_old_price', productId: id });
+      await setSession(ctx.from.id, { type: 'edit_old_price', productId: id });
       return ctx.replyWithHTML(
         `🏷 <b>${escapeHtml(product.name)}</b>\nEski narx: ${product.old_price ? formatPrice(product.old_price) : "yo'q"}\n\nYangi eski narxni yozing yoki olib tashlash uchun <b>0</b> yuboring:`
       );
     case 'photo':
       await ctx.answerCbQuery().catch(() => {});
-      setSession(ctx.from.id, { type: 'edit_photo', productId: id });
+      await setSession(ctx.from.id, { type: 'edit_photo', productId: id });
       return ctx.replyWithHTML(`🖼 <b>${escapeHtml(product.name)}</b>\nYangi rasmni yuboring (bekor qilish: /cancel):`);
     case 'stock': {
       const updated = await Product.update(id, { in_stock: !product.in_stock });
@@ -352,7 +336,7 @@ async function handleProductEdit(ctx, session) {
   const text = message.text?.trim();
   const product = await Product.findById(session.productId);
   if (!product || !product.is_active) {
-    clearSession(ctx.from.id);
+    await clearSession(ctx.from.id);
     return ctx.reply('Mahsulot topilmadi.');
   }
 
@@ -385,13 +369,13 @@ async function handleProductEdit(ctx, session) {
     await ctx.reply('✅ Rasm yangilandi.');
   }
 
-  clearSession(ctx.from.id);
+  await clearSession(ctx.from.id);
   return sendProductCard(ctx, updated);
 }
 
 // ---------- Storislar ----------
 async function startAddStory(ctx) {
-  setSession(ctx.from.id, { type: 'add_story', step: 'photo', data: {} });
+  await setSession(ctx.from.id, { type: 'add_story', step: 'photo', data: {} });
   await ctx.replyWithHTML(
     "📸 <b>Yangi storis</b>\nRasm yuboring (vertikal, 9:16 tavsiya etiladi). Masalan: yangi kelgan model, do'kon surati yoki mijoz sharhi.\nBekor qilish: /cancel"
   );
@@ -405,13 +389,13 @@ async function handleAddStory(ctx, session) {
     await ctx.reply('⏳ Rasm saqlanmoqda...');
     session.data.image_url = await saveTelegramPhoto(fileId, 'stories');
     session.step = 'title';
-    setSession(ctx.from.id, session);
+    await setSession(ctx.from.id, session);
     return ctx.replyWithHTML('✏️ Storis sarlavhasini yozing (qisqa, masalan: <i>Yangi kelganlar</i>):');
   }
   const title = cleanText(message.text, 30);
   if (title.length < 2) return ctx.reply('Sarlavha yozing (2–30 belgi).');
   await Story.create({ title, image_url: session.data.image_url });
-  clearSession(ctx.from.id);
+  await clearSession(ctx.from.id);
   return ctx.replyWithHTML(`✅ Storis qo'shildi: <b>${escapeHtml(title)}</b>\nRo'yxat: /stories`);
 }
 
@@ -529,7 +513,7 @@ async function onOrderStatus(ctx) {
 // ---------- Matnli xabarlarni suhbat holatiga yo'naltirish ----------
 async function handleSessionMessage(ctx, next) {
   if (!ctx.from || ctx.chat?.type !== 'private' || !isAdmin(ctx)) return next();
-  const session = getSession(ctx.from.id);
+  const session = await getSession(ctx.from.id);
   if (!session) return next();
 
   switch (session.type) {
@@ -542,7 +526,7 @@ async function handleSessionMessage(ctx, next) {
     case 'add_story':
       return handleAddStory(ctx, session);
     default:
-      clearSession(ctx.from.id);
+      await clearSession(ctx.from.id);
       return next();
   }
 }

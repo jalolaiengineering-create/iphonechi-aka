@@ -35,6 +35,7 @@ function format(level, args) {
 }
 
 function writeToFile(line) {
+  if (process.env.VERCEL) return; // Vercel'da fayl tizimi faqat o'qish uchun: loglar konsolda ko'rinadi
   try {
     fs.mkdirSync(LOG_DIR, { recursive: true });
     fs.appendFileSync(ERROR_FILE, `${line}\n`);

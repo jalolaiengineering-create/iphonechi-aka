@@ -1,0 +1,32 @@
+# Render Blueprint: backend (Telegram bot + Mini App API).
+# Render'da: New → Blueprint → shu repo. "sync: false" qiymatlarni Render o'z sahifasida so'raydi
+# (maxfiy qiymatlar repoga yozilmaydi).
+services:
+  - type: web
+    name: iphonechi-aka-api
+    runtime: node
+    rootDir: backend
+    # Bepul tarif 15 daqiqa so'rovsiz turganda "uxlaydi" (birinchi so'rov ~1 daqiqa kutadi).
+    # Haqiqiy do'kon uchun "starter" tarifiga o'tkazish tavsiya etiladi.
+    plan: free
+    # Neon baza us-east-2 (Ohio) da: backend ham yaqinida bo'lsin
+    region: ohio
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: BOT_TOKEN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_CHAT_ID
+        sync: false
+      - key: WEBAPP_URL
+        value: https://iphonechi-aka.vercel.app
+      - key: SHOP_NAME
+        value: IPHONECHI AKA
+      - key: CURRENCY
+        value: so'm

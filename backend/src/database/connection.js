@@ -7,7 +7,8 @@ types.setTypeParser(20, (value) => (value === null ? null : Number(value)));
 
 const pool = new Pool({
   connectionString: config.databaseUrl,
-  max: 10,
+  // Vercel'da har bir funksiya nusxasi o'z pool'iga ega: ulanishlar sonini kichik tutamiz
+  max: process.env.VERCEL ? 3 : 10,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 15_000,
 });
@@ -103,6 +104,13 @@ CREATE TABLE IF NOT EXISTS order_items (
   qty        INTEGER NOT NULL CHECK (qty > 0)
 );
 CREATE INDEX IF NOT EXISTS order_items_order_idx ON order_items (order_id);
+
+-- Admin botda bosqichma-bosqich kiritayotgan ma'lumot (serverless uchun bazada)
+CREATE TABLE IF NOT EXISTS bot_sessions (
+  user_id    BIGINT PRIMARY KEY,
+  data       JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 
 -- Mini App admin panelidan yuklangan rasmlar (Cloudinary sozlanmagan bo'lsa)
 CREATE TABLE IF NOT EXISTS media (

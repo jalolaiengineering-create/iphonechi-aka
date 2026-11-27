@@ -8,7 +8,9 @@
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "seed": "node src/database/seed.js",
-    "seed:clear": "node src/database/seed.js --clear"
+    "seed:clear": "node src/database/seed.js --clear",
+    "webhook:set": "node src/setup-webhook.js",
+    "webhook:delete": "node src/setup-webhook.js --delete"
   },
   "engines": {
     "node": ">=20"
