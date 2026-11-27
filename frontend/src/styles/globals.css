@@ -1,0 +1,205 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-bg: var(--app-bg);
+  --color-surface: var(--app-surface);
+  --color-fg: var(--app-text);
+  --color-hint: var(--app-hint);
+  --color-accent: var(--app-accent);
+  --color-accent-fg: var(--app-accent-text);
+  --color-danger: var(--app-danger);
+  --color-success: var(--app-success);
+  --color-warning: var(--app-warning);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ---------- Ranglar: Telegram themeParams, bo'lmasa iOS uslubidagi zaxira ---------- */
+:root {
+  --app-bg: var(--tg-theme-secondary-bg-color, #f2f2f7);
+  --app-surface: var(--tg-theme-bg-color, #ffffff);
+  --app-text: var(--tg-theme-text-color, #0b0b0f);
+  --app-hint: var(--tg-theme-hint-color, #8a8a8e);
+  --app-accent: var(--tg-theme-button-color, #0a84ff);
+  --app-accent-text: var(--tg-theme-button-text-color, #ffffff);
+  --app-danger: #ff3b30;
+  --app-success: #34c759;
+  --app-warning: #ff9500;
+
+  --glass-bg: rgba(255, 255, 255, 0.56);
+  --glass-bg-strong: rgba(255, 255, 255, 0.84);
+  --glass-border: rgba(255, 255, 255, 0.72);
+  --glass-highlight: rgba(255, 255, 255, 0.95);
+  --glass-shadow: 0 12px 32px -14px rgba(16, 24, 40, 0.22), 0 2px 8px -4px rgba(16, 24, 40, 0.08);
+  --glass-sheen: rgba(255, 255, 255, 0.6);
+  --field-bg: rgba(255, 255, 255, 0.7);
+  --media-bg: rgba(255, 255, 255, 0.6);
+
+  --blob-1: #8ec5ff;
+  --blob-2: #c9b8ff;
+  --blob-3: #ffc7e1;
+  --blob-opacity: 0.62;
+
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--tg-content-safe-area-inset-top, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px));
+  --nav-space: calc(var(--safe-bottom) + 96px);
+}
+
+[data-theme="dark"] {
+  --app-bg: var(--tg-theme-secondary-bg-color, #000000);
+  --app-surface: var(--tg-theme-bg-color, #1c1c1e);
+  --app-text: var(--tg-theme-text-color, #ffffff);
+  --app-hint: var(--tg-theme-hint-color, #8d8d93);
+  --app-accent: var(--tg-theme-button-color, #0a84ff);
+  --app-accent-text: var(--tg-theme-button-text-color, #ffffff);
+  --app-danger: #ff453a;
+  --app-success: #30d158;
+  --app-warning: #ff9f0a;
+
+  --glass-bg: rgba(255, 255, 255, 0.07);
+  --glass-bg-strong: rgba(28, 28, 32, 0.8);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-highlight: rgba(255, 255, 255, 0.16);
+  --glass-shadow: 0 16px 36px -16px rgba(0, 0, 0, 0.8);
+  --glass-sheen: rgba(255, 255, 255, 0.1);
+  --field-bg: rgba(255, 255, 255, 0.06);
+  --media-bg: rgba(255, 255, 255, 0.05);
+
+  --blob-1: #1d4ed8;
+  --blob-2: #6d28d9;
+  --blob-3: #0f766e;
+  --blob-opacity: 0.5;
+}
+
+/* ---------- Liquid Glass ---------- */
+@utility glass {
+  background-color: var(--glass-bg);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 0 var(--glass-highlight), var(--glass-shadow);
+}
+
+@utility glass-strong {
+  background-color: var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 0 var(--glass-highlight), var(--glass-shadow);
+}
+
+@utility glass-field {
+  background-color: var(--field-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+@utility media-bg {
+  background-color: var(--media-bg);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@layer components {
+  /* Shishaning yuqori chap burchagidagi yorug'lik aksi */
+  .sheen {
+    position: relative;
+    isolation: isolate;
+  }
+  .sheen::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: -1;
+    background: linear-gradient(140deg, var(--glass-sheen) 0%, transparent 42%);
+  }
+
+  .blob {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(64px);
+    opacity: var(--blob-opacity);
+    animation: blob-float 18s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+  .blob-2 {
+    animation-duration: 23s;
+    animation-delay: -7s;
+  }
+  .blob-3 {
+    animation-duration: 28s;
+    animation-delay: -13s;
+  }
+
+  .skeleton {
+    background: linear-gradient(90deg, var(--glass-bg) 0%, var(--glass-highlight) 50%, var(--glass-bg) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  html,
+  body {
+    background-color: var(--app-bg);
+    color: var(--app-text);
+  }
+  body {
+    min-height: var(--tg-viewport-stable-height, 100dvh);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:not(:disabled),
+  [role="button"] {
+    cursor: pointer;
+  }
+  /* iOS'da maydonga bosilganda kattalashib ketmasligi uchun */
+  input,
+  textarea {
+    font-size: 16px;
+  }
+  :focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes blob-float {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(28px, -22px, 0) scale(1.1);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blob,
+  .skeleton {
+    animation: none;
+  }
+}

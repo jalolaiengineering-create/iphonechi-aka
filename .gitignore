@@ -1,0 +1,23 @@
+# Bog'liqliklar va build natijalari
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Maxfiy sozlamalar (bot tokeni, baza paroli) — hech qachon repoga yuklamang!
+.env
+.env.*
+!.env.example
+
+# Loglar va vaqtinchalik fayllar
+logs/
+*.log
+
+# Arxivlar va lokal vosita sozlamalari
+*.zip
+.claude/
+
+# OS fayllari
+.DS_Store
+Thumbs.db
